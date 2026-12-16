@@ -1,7 +1,7 @@
 <picture>
   <source media="(max-width: 767px)" srcset="assets/mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/desktop-dark.svg">
-  <img src="assets/desktop-light.svg" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: PHP, Python, FastAPI, PostgreSQL. Frontend: TypeScript, React, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, CI/CD.">
+  <img src="assets/desktop-light.svg" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: PHP, Python, FastAPI, PostgreSQL. Frontend: TypeScript, React, Astro, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, Cloudflare.">
 </picture>
 
 <p><a href="#what-i-do">What I do</a> · <a href="#how-i-work">How I work</a> · <a href="#tech-stack">Tech stack</a> · <a href="#projects">Projects</a> · <a href="#contact">Contact</a></p>
@@ -28,7 +28,7 @@ I like spec-driven development: I write down what to build first, use coding age
 
 ## Projects
 
-- **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself.
+- **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself. Its homepage scores 99–100 in every Lighthouse category.
 - **Court booking app:** for sports clubs, built in my free time with FastAPI, PostgreSQL and React.
 
 ## Contact
