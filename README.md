@@ -25,6 +25,11 @@ I like spec-driven development: I write down what to build first, use coding age
 - **Automation:** Docker, GitHub Actions, CI/CD, Cloudflare Pages
 - **Also worked with:** Java
 
+## Projects
+
+- **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself. Its homepage scores 99–100 in every Lighthouse category.
+- **Court booking app:** for sports clubs, built in my free time with FastAPI, PostgreSQL and React.
+
 ## Activity
 
 <picture>
@@ -32,11 +37,6 @@ I like spec-driven development: I write down what to build first, use coding age
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Nabah101/Nabah101/output/activity-dark.svg">
   <img src="https://raw.githubusercontent.com/Nabah101/Nabah101/output/activity-light.svg" width="100%" alt="Skyline illustration of my GitHub contributions over the last 12 months: one plot per week, trees for weeks without contributions, small houses for one to four, high-rises for five or more. Every lit window is one contribution.">
 </picture>
-
-## Projects
-
-- **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself. Its homepage scores 99–100 in every Lighthouse category.
-- **Court booking app:** for sports clubs, built in my free time with FastAPI, PostgreSQL and React.
 
 ## Contact
 
