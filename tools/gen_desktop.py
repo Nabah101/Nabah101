@@ -1,8 +1,12 @@
-"""Generate the NavidOS desktop illustration (light/dark x desktop/mobile).
+"""Generate the NavidOS desktop illustration.
 
 Usage: python3 tools/gen_desktop.py assets
-Self-contained SVGs: no external fonts, images or scripts (GitHub embeds them as <img>).
+Writes desktop-light.svg, desktop-dark.svg and mobile.svg. mobile.svg holds both
+color schemes and switches internally via prefers-color-scheme, so the README never
+has to combine width and color scheme in one media query (GitHub rewrites those).
+Self-contained SVGs: CSS only, no external fonts, images or scripts.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -33,18 +37,65 @@ STACK = [("Backend", "PHP, Python, FastAPI, PostgreSQL"),
          ("Automation", "Docker, GitHub Actions, CI/CD")]
 DOCK = ["terminal", "files", "editor", "browser", "mail"]
 
-# Typing runs once: start, per-character step, pause before output, pause before next prompt.
+# Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
+# Start, per-character step, pause before output, pause before next prompt (seconds).
 T0, STEP, T_OUT_GAP, T_NEXT_GAP = 0.5, 0.08, 0.35, 0.45
+HOLD, FADE, PAUSE, BLINK = 5.0, 0.6, 0.8, 1.2  # BLINK = full on/off period of the cursor
 
-STYLE = f"""
-text {{ font-family: {SANS}; }}
-.mono {{ font-family: {MONO}; }}
-.k {{ animation: chr .01s linear both; }}
-.show {{ animation: blk .01s linear both; }}
-@keyframes chr {{ from {{ fill-opacity: 0; }} to {{ fill-opacity: 1; }} }}
-@keyframes blk {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
-@media (prefers-reduced-motion: reduce) {{ .k, .show {{ animation: none !important; }} }}
-"""
+
+def build_timeline(session):
+    """Reveal times for every animated piece of the terminal, plus the cycle length."""
+    ts, steps = T0, []
+    for n, (cmd, _) in enumerate(session):
+        t_out = ts + len(cmd) * STEP + T_OUT_GAP
+        steps.append(dict(prompt=None if n == 0 else ts - .2,
+                          chars=[ts + i * STEP for i in range(len(cmd))], out=t_out))
+        ts = t_out + T_NEXT_GAP
+    end = ts - .2
+    return dict(steps=steps, end=end, fade=end + HOLD, gone=end + HOLD + FADE,
+                cycle=end + HOLD + FADE + PAUSE)
+
+
+assert [c for c, _ in SESSION["desktop"]] == [c for c, _ in SESSION["mobile"]]
+TL = build_timeline(SESSION["desktop"])
+REVEALS = sorted({t for s in TL["steps"] for t in s["chars"] + [s["out"]] + ([s["prompt"]] if s["prompt"] else [])} | {TL["end"]})
+
+
+def rv(t):
+    """CSS class that reveals an element at time t of every cycle."""
+    return f"rv{REVEALS.index(t)}"
+
+
+def pct(t):
+    return t / TL["cycle"] * 100
+
+
+def build_style():
+    c, e = TL["cycle"], .01
+    css = [f"text {{ font-family: {SANS}; }}", f".mono {{ font-family: {MONO}; }}",
+           ".th-dark { display: none; }",
+           "@media (prefers-color-scheme: dark) { .th-light { display: none; } .th-dark { display: inline; } }"]
+    for i, t in enumerate(REVEALS):
+        p = pct(t)
+        css.append(f"@keyframes rv{i} {{ 0%, {p-e:.3f}% {{ fill-opacity: 0; }} {p:.3f}%, 100% {{ fill-opacity: 1; }} }}")
+        css.append(f".rv{i} {{ animation: rv{i} {c:.2f}s linear infinite; }}")
+    # cursor: hidden until the last prompt, then a calm blink while the text holds
+    frames, t, on = [f"0%, {pct(TL['end'])-e:.3f}% {{ fill-opacity: 0; }}"], TL["end"], True
+    while t < TL["fade"]:
+        nxt = min(t + BLINK / 2, TL["fade"])
+        frames.append(f"{pct(t):.3f}%, {pct(nxt)-e:.3f}% {{ fill-opacity: {1 if on else 0}; }}")
+        t, on = nxt, not on
+    frames.append(f"{pct(TL['fade']):.3f}%, 100% {{ fill-opacity: 1; }}")
+    css.append(f"@keyframes cur {{ {' '.join(frames)} }}")
+    css.append(f".cur {{ animation: cur {c:.2f}s linear infinite; }}")
+    # whole terminal text: visible, fade out after the hold, stay hidden during the pause
+    css.append(f"@keyframes cyc {{ 0%, {pct(TL['fade']):.3f}% {{ opacity: 1; }} {pct(TL['gone']):.3f}%, 100% {{ opacity: 0; }} }}")
+    css.append(f".cyc {{ animation: cyc {c:.2f}s linear infinite; }}")
+    css.append("@media (prefers-reduced-motion: reduce) { .cyc, .cyc * { animation: none !important; } }")
+    return "\n".join(css)
+
+
+STYLE = build_style()
 
 # Per-form metrics. pad = inner padding used by every window.
 FORMS = {
@@ -129,22 +180,21 @@ def terminal(x, y, w, t, f, form):
     h = h_terminal(f, session)
     fs, lh = f["mono"], f["mono_lh"]
     bx, by = x + f["pad"], y + f["bar"] + f["pad"] + fs * .75
-    p = [frame(x, y, w, h, "Terminal", t, f, "sh2")]
-    line, ts = 0, T0
-    for n, (cmd, out) in enumerate(session):
-        # the first prompt is visible from the start; later prompts appear when their turn comes
-        cls, delay = ("mono", "") if n == 0 else ("mono show", f' style="animation-delay:{ts-.2:.2f}s"')
-        typed = "".join(f'<tspan class="k" style="animation-delay:{ts+i*STEP:.2f}s">{esc(c)}</tspan>' for i, c in enumerate(cmd))
-        p.append(f'<text class="{cls}"{delay} x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
+    p = [frame(x, y, w, h, "Terminal", t, f, "sh2"), '<g class="cyc">']
+    line = 0
+    for (cmd, out), step in zip(session, TL["steps"]):
+        # the first prompt is visible at the start of every cycle; later prompts appear in turn
+        cls = "mono" if step["prompt"] is None else f'mono {rv(step["prompt"])}'
+        typed = "".join(f'<tspan class="{rv(ct)}">{esc(c)}</tspan>' for c, ct in zip(cmd, step["chars"]))
+        p.append(f'<text class="{cls}" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
                  f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan><tspan fill="{t["text"]}"> {typed}</tspan></text>')
-        t_out = ts + len(cmd) * STEP + T_OUT_GAP
         for o in out:
             line += 1
-            p.append(f'<text class="mono show" style="animation-delay:{t_out:.2f}s" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" fill="{t["text"]}" xml:space="preserve">{esc(o)}</text>')
+            p.append(f'<text class="mono {rv(step["out"])}" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" fill="{t["text"]}" xml:space="preserve">{esc(o)}</text>')
         line += 1
-        ts = t_out + T_NEXT_GAP
-    p.append(f'<text class="mono show" style="animation-delay:{ts-.2:.2f}s" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
-             f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan><tspan fill="{t["acc2"]}"> █</tspan></text>')
+    p.append(f'<text class="mono {rv(TL["end"])}" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
+             f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan><tspan fill="{t["acc2"]}"> <tspan class="cur">█</tspan></tspan></text>')
+    p.append("</g>")
     return "".join(p), h
 
 
@@ -254,18 +304,37 @@ def compose(form, t):
         win_d, dh = dock(W / 2, y, t, f)
         H = y + dh + 26
         body = win_t + win_f + win_s + win_d
+    inner = f'{defs(t, W, H, f["radius"])}<g clip-path="url(#round)">{wallpaper(W, H, t)}{menubar(W, f, t)}{body}</g>'
+    return W, H, inner
+
+
+IDS = r"round|bg|ba|bb|sh1|sh2"
+
+
+def suffix_ids(s, sfx):
+    """Make element ids unique when both themes live in one file."""
+    s = re.sub(rf'id="({IDS})"', rf'id="\1-{sfx}"', s)
+    return re.sub(rf'url\(#({IDS})\)', rf'url(#\1-{sfx})', s)
+
+
+def svg(W, H, content):
     title = "NavidOS desktop: Navid Bahrami, full-stack developer, Germany"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H:.0f}" width="{W}" height="{H:.0f}" role="img" aria-label="{title}">'
-            f'<title>{title}</title><style>{STYLE}</style>{defs(t, W, H, f["radius"])}'
-            f'<g clip-path="url(#round)">{wallpaper(W, H, t)}{menubar(W, f, t)}{body}</g></svg>\n')
+            f'<title>{title}</title><style>{STYLE}</style>{content}</svg>\n')
 
 
 def main(out):
     d = Path(out)
     d.mkdir(parents=True, exist_ok=True)
-    for form in FORMS:
-        for theme, t in THEMES.items():
-            (d / f"{form}-{theme}.svg").write_text(compose(form, t))
+    for theme, t in THEMES.items():
+        W, H, inner = compose("desktop", t)
+        (d / f"desktop-{theme}.svg").write_text(svg(W, H, inner))
+    # mobile: one file, light by default, dark via prefers-color-scheme inside the SVG
+    groups = []
+    for theme, t in THEMES.items():
+        W, H, inner = compose("mobile", t)
+        groups.append(f'<g class="th-{theme}">{suffix_ids(inner, theme[0])}</g>')
+    (d / "mobile.svg").write_text(svg(W, H, "".join(groups)))
 
 
 if __name__ == "__main__":
