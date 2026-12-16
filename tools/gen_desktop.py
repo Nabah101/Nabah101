@@ -32,9 +32,14 @@ SESSION = {
 }
 FOLDERS = ["E-commerce", "Custom software", "Server security"]
 STACK = [("Backend", "PHP, Python, FastAPI, PostgreSQL"),
-         ("Frontend", "TypeScript, React, HTML, CSS"),
+         ("Frontend", "TypeScript, React, Astro, HTML, CSS"),
          ("Shops and CMS", "Shopware 6, WordPress"),
-         ("Automation", "Docker, GitHub Actions, CI/CD")]
+         ("Automation", "Docker, GitHub Actions, Cloudflare")]
+# Alt text for the README and title/aria-label inside the SVGs: one source of truth.
+ALT = ("Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. "
+       "It then runs cat workflow.txt and prints: spec first, agents build, tests decide. "
+       "A file manager shows three folders: E-commerce, Custom software and Server security. "
+       "A window titled Stack lists " + ". ".join(f"{k}: {v}" for k, v in STACK) + ".")
 DOCK = ["terminal", "files", "editor", "browser", "mail"]
 
 # Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
@@ -281,7 +286,7 @@ def compose(form, t):
         # right edge of Files (folder names end well before x=300).
         fx, fy, fw = 36, 150, 330
         tx, ty, tw = 300, 96, 600
-        sx, sw = 420, 470
+        sx, sw = 420, 500
         th = h_terminal(f, SESSION[form])
         sy = ty + th + 26
         win_f, _ = files(fx, fy, fw, t, f)
@@ -318,7 +323,7 @@ def suffix_ids(s, sfx):
 
 
 def svg(W, H, content):
-    title = "NavidOS desktop: Navid Bahrami, full-stack developer, Germany"
+    title = ALT
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H:.0f}" width="{W}" height="{H:.0f}" role="img" aria-label="{title}">'
             f'<title>{title}</title><style>{STYLE}</style>{content}</svg>\n')
 
