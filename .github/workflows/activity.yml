@@ -1,0 +1,52 @@
+name: activity
+
+# Renders the "Skyline" contribution SVGs and publishes them to the `output` branch.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: activity
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Fails on an API error or incomplete data; nothing is published then,
+      # so the images on `output` stay as they are.
+      - name: Render SVGs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -B tools/gen_activity.py "${{ github.repository_owner }}" "$RUNNER_TEMP/activity"
+
+      - name: Publish to output branch
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          OUT="$RUNNER_TEMP/out"
+          if git ls-remote --exit-code --heads origin output >/dev/null; then
+            git fetch --depth=1 origin output
+            git worktree add --detach "$OUT" FETCH_HEAD
+          else
+            # first run: create `output` as an orphan branch that only holds the images
+            git worktree add --detach "$OUT"
+            git -C "$OUT" checkout --orphan output
+            git -C "$OUT" rm -rf --quiet .
+          fi
+          cp "$RUNNER_TEMP"/activity/activity-{light,dark,mobile}.svg "$OUT/"
+          cd "$OUT"
+          git add activity-light.svg activity-dark.svg activity-mobile.svg
+          if git diff --cached --quiet; then
+            echo "No changes, nothing to commit."
+            exit 0
+          fi
+          git commit -m "Update activity skyline"
+          git push origin HEAD:refs/heads/output
