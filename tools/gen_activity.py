@@ -90,11 +90,6 @@ def parse(payload):
     return total, weeks[-WEEKS:]
 
 
-def label(total):
-    """Rounded down to full hundreds (the image refreshes only daily): 1158 -> '1,100+'."""
-    return f"{total // 100 * 100:,}+" if total >= 100 else str(total)
-
-
 def rows_for(n):
     return math.ceil(n / NC) + (2 if n > 40 else 1)
 
@@ -125,7 +120,7 @@ def css(W):
             "@media (prefers-reduced-motion: reduce) { .l, .t, .p, .pb { animation: none !important; } .p { display: none; } }")
 
 
-def scene(theme, form, total, weeks, sfx=""):
+def scene(theme, form, weeks, sfx=""):
     t, c, f = SCENE[theme], DESKTOP[theme], FORMS[form]
     W, H, m = f["W"], f["H"], f["m"]
     top, G = f["bar"], H - f["ground"]
@@ -229,8 +224,8 @@ def scene(theme, form, total, weeks, sfx=""):
       f'<text x="{W/2}" y="{top/2+f["title"]*.35:.1f}" font-size="{f["title"]}" font-weight="600" text-anchor="middle" fill="{c["muted"]}">Skyline</text>')
     for k in range(3):
         a(f'<circle cx="{W-24-k*top*.42:.1f}" cy="{top/2}" r="{top*.12:.1f}" fill="none" stroke="{c["muted"]}" stroke-width="1.6"/>')
-    a(f'<text x="{m+4}" y="{t1:.1f}" font-size="{f["big"]}" font-weight="700" fill="{c["text"]}">{label(total)} contributions</text>'
-      f'<text x="{m+4}" y="{t2:.1f}" font-size="{f["small"]}" fill="{c["muted"]}">in the last year. Every light is one.</text>')
+    a(f'<text x="{m+4}" y="{t1:.1f}" font-size="{f["big"]}" font-weight="700" fill="{c["text"]}">My year on GitHub</text>'
+      f'<text x="{m+4}" y="{t2:.1f}" font-size="{f["small"]}" fill="{c["muted"]}">Every light is one contribution.</text>')
     if c["edge"]:
         a(f'<rect x=".5" y=".5" width="{W-1}" height="{H-1}" rx="{f["radius"]-.5}" fill="none" stroke="{c["edge"]}"/>')
     a("</g>")
@@ -243,14 +238,14 @@ def svg(W, H, content):
             f'role="img" aria-label="{ALT}"><title>{ALT}</title><style>{css(W)}</style>{content}</svg>\n')
 
 
-def render(total, weeks):
+def render(weeks):
     files, info = {}, {}
     for theme in ("light", "dark"):
-        W, H, inner, info[theme] = scene(theme, "desktop", total, weeks)
+        W, H, inner, info[theme] = scene(theme, "desktop", weeks)
         files[f"activity-{theme}.svg"] = svg(W, H, inner)
     groups = []
     for theme in ("light", "dark"):
-        W, H, inner, info["mobile-" + theme] = scene(theme, "mobile", total, weeks, sfx=theme[0])
+        W, H, inner, info["mobile-" + theme] = scene(theme, "mobile", weeks, sfx=theme[0])
         groups.append(f'<g class="th-{theme}">{inner}</g>')
     files["activity-mobile.svg"] = svg(W, H, "".join(groups))
     return files, info
@@ -270,14 +265,14 @@ def main(argv):
     else:
         fail("usage: see module docstring")
     out = Path(argv[-1])
-    files, info = render(total, weeks)          # render everything before touching the output directory
+    files, info = render(weeks)          # render everything before touching the output directory
     out.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
         with tempfile.NamedTemporaryFile("w", dir=out, delete=False, suffix=".tmp") as tmp:
             tmp.write(content)
         os.replace(tmp.name, out / name)
     sizes = {n: len(c.encode()) for n, c in files.items()}
-    print(json.dumps({"total": total, "shown": label(total), "lights": sum(weeks), "peak": max(weeks),
+    print(json.dumps({"total": total, "lights": sum(weeks), "peak": max(weeks),
                       "sizes": sizes, "layout": {k: {kk: round(vv, 1) for kk, vv in v.items()} for k, v in info.items()}}))
 
 
