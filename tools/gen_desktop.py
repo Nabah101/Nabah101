@@ -18,18 +18,23 @@ THEMES = {
 SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
 
-PROMPT, CMD = "navid@navidos ~ $", "whoami"
-OUTPUT = {"desktop": ["Navid Bahrami, full-stack developer, Germany"],
-          "mobile": ["Navid Bahrami, full-stack", "developer, Germany"]}
+# Terminal session per form: prompt and (command, output lines). Mobile wraps long lines.
+PROMPT = {"desktop": "navid@navidos ~ $", "mobile": "navid ~ $"}
+SESSION = {
+    "desktop": [("whoami", ["Navid Bahrami, full-stack developer, Germany"]),
+                ("cat workflow.txt", ["spec first, agents build, tests decide"])],
+    "mobile": [("whoami", ["Navid Bahrami, full-stack", "developer, Germany"]),
+               ("cat workflow.txt", ["spec first, agents build,", "tests decide"])],
+}
 FOLDERS = ["E-commerce", "Custom software", "Server security"]
 STACK = [("Backend", "PHP, Python, FastAPI, PostgreSQL"),
-         ("Frontend", "JavaScript, TypeScript, React, Twig"),
-         ("Infrastructure", "Docker, GitHub Actions")]
+         ("Frontend", "TypeScript, React, HTML, CSS"),
+         ("Shops and CMS", "Shopware 6, WordPress"),
+         ("Automation", "Docker, GitHub Actions, CI/CD")]
 DOCK = ["terminal", "files", "editor", "browser", "mail"]
 
-T0, STEP = 0.5, 0.09
-T_OUT = T0 + len(CMD) * STEP + 0.35
-T_END = T_OUT + 0.25
+# Typing runs once: start, per-character step, pause before output, pause before next prompt.
+T0, STEP, T_OUT_GAP, T_NEXT_GAP = 0.5, 0.08, 0.35, 0.45
 
 STYLE = f"""
 text {{ font-family: {SANS}; }}
@@ -90,8 +95,8 @@ def logo(x, y, s, t):
 
 
 # ---------------- window content heights ----------------
-def h_terminal(f, n_out):
-    lines = 2 + n_out
+def h_terminal(f, session):
+    lines = sum(1 + len(out) for _, out in session) + 1
     return f["bar"] + 2 * f["pad"] + f["mono"] * .75 + (lines - 1) * f["mono_lh"] + f["mono"] * .25
 
 
@@ -100,8 +105,8 @@ def h_files(f):
 
 
 def h_stack(f, two_line):
-    n = 6 if two_line else 3
-    extra = 2 * f["pad"] * .5 if two_line else 0
+    n = len(STACK) * (2 if two_line else 1)
+    extra = (len(STACK) - 1) * f["pad"] * .5 if two_line else 0
     return f["bar"] + 2 * f["pad"] + f["sans"] * .75 + (n - 1) * f["sans_lh"] + f["sans"] * .25 + extra
 
 
@@ -119,17 +124,27 @@ def frame(x, y, w, h, title, t, f, shadow):
             + edge + ctl)
 
 
-def terminal(x, y, w, t, f, out):
-    h = h_terminal(f, len(out))
+def terminal(x, y, w, t, f, form):
+    session, prompt = SESSION[form], esc(PROMPT[form])
+    h = h_terminal(f, session)
     fs, lh = f["mono"], f["mono_lh"]
     bx, by = x + f["pad"], y + f["bar"] + f["pad"] + fs * .75
-    typed = "".join(f'<tspan class="k" style="animation-delay:{T0+i*STEP:.2f}s">{esc(c)}</tspan>' for i, c in enumerate(CMD))
-    p = [frame(x, y, w, h, "Terminal", t, f, "sh2"),
-         f'<text class="mono" x="{bx}" y="{by:.1f}" font-size="{fs}" xml:space="preserve"><tspan fill="{t["acc"]}" font-weight="600">{esc(PROMPT)}</tspan><tspan fill="{t["text"]}"> {typed}</tspan></text>']
-    for i, line in enumerate(out):
-        p.append(f'<text class="mono show" style="animation-delay:{T_OUT:.2f}s" x="{bx}" y="{by+(i+1)*lh:.1f}" font-size="{fs}" fill="{t["text"]}" xml:space="preserve">{esc(line)}</text>')
-    p.append(f'<text class="mono show" style="animation-delay:{T_END:.2f}s" x="{bx}" y="{by+(len(out)+1)*lh:.1f}" font-size="{fs}" xml:space="preserve">'
-             f'<tspan fill="{t["acc"]}" font-weight="600">{esc(PROMPT)}</tspan><tspan fill="{t["acc2"]}"> █</tspan></text>')
+    p = [frame(x, y, w, h, "Terminal", t, f, "sh2")]
+    line, ts = 0, T0
+    for n, (cmd, out) in enumerate(session):
+        # the first prompt is visible from the start; later prompts appear when their turn comes
+        cls, delay = ("mono", "") if n == 0 else ("mono show", f' style="animation-delay:{ts-.2:.2f}s"')
+        typed = "".join(f'<tspan class="k" style="animation-delay:{ts+i*STEP:.2f}s">{esc(c)}</tspan>' for i, c in enumerate(cmd))
+        p.append(f'<text class="{cls}"{delay} x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
+                 f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan><tspan fill="{t["text"]}"> {typed}</tspan></text>')
+        t_out = ts + len(cmd) * STEP + T_OUT_GAP
+        for o in out:
+            line += 1
+            p.append(f'<text class="mono show" style="animation-delay:{t_out:.2f}s" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" fill="{t["text"]}" xml:space="preserve">{esc(o)}</text>')
+        line += 1
+        ts = t_out + T_NEXT_GAP
+    p.append(f'<text class="mono show" style="animation-delay:{ts-.2:.2f}s" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
+             f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan><tspan fill="{t["acc2"]}"> █</tspan></text>')
     return "".join(p), h
 
 
@@ -212,16 +227,16 @@ def compose(form, t):
     f = FORMS[form]
     W = f["W"]
     if form == "desktop":
-        # back to front: Files, Stack, Terminal. Overlaps only cover empty window areas.
-        fx, fy, fw = 36, 66, 330
-        tx, ty, tw = 300, 100, 600
-        sx, sw = 360, 470
-        fh = h_files(f)
-        th = h_terminal(f, 1)
-        sy = max(ty + th + 26, fy + fh - 36)
+        # back to front: Files, Stack, Terminal. The terminal only covers the empty
+        # right edge of Files (folder names end well before x=300).
+        fx, fy, fw = 36, 150, 330
+        tx, ty, tw = 300, 96, 600
+        sx, sw = 420, 470
+        th = h_terminal(f, SESSION[form])
+        sy = ty + th + 26
         win_f, _ = files(fx, fy, fw, t, f)
         win_s, sh = stack(sx, sy, sw, t, f, False)
-        win_t, _ = terminal(tx, ty, tw, t, f, OUTPUT[form])
+        win_t, _ = terminal(tx, ty, tw, t, f, form)
         dock_y = sy + sh + 28
         _, dh = dock(W / 2, dock_y, t, f)
         H = dock_y + dh + 24
@@ -230,7 +245,7 @@ def compose(form, t):
         m, gap = 24, 26
         w = W - 2 * m
         y = f["mb"] + gap
-        win_t, th = terminal(m, y, w, t, f, OUTPUT[form])
+        win_t, th = terminal(m, y, w, t, f, form)
         y += th + gap
         win_f, fh = files(m, y, w, t, f)
         y += fh + gap
