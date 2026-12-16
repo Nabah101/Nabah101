@@ -4,7 +4,7 @@
   <img src="assets/desktop-light.svg" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: PHP, Python, FastAPI, PostgreSQL. Frontend: TypeScript, React, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, CI/CD.">
 </picture>
 
-<p><a href="#what-i-do">What I do</a> · <a href="#how-i-work">How I work</a> · <a href="#tech-stack">Tech stack</a> · <a href="#side-project">Side project</a> · <a href="#contact">Contact</a></p>
+<p><a href="#what-i-do">What I do</a> · <a href="#how-i-work">How I work</a> · <a href="#tech-stack">Tech stack</a> · <a href="#projects">Projects</a> · <a href="#contact">Contact</a></p>
 
 ## What I do
 
@@ -21,14 +21,15 @@ I like spec-driven development: I write down what to build first, use coding age
 ## Tech stack
 
 - **Backend:** PHP, Python, FastAPI, PostgreSQL
-- **Frontend:** JavaScript, TypeScript, React, HTML, CSS, Twig
+- **Frontend:** JavaScript, TypeScript, React, Astro, HTML, CSS, Twig
 - **Shops and CMS:** Shopware 6, WordPress
-- **Automation:** Docker, GitHub Actions, CI/CD
+- **Automation:** Docker, GitHub Actions, CI/CD, Cloudflare Pages
 - **Also worked with:** Java
 
-## Side project
+## Projects
 
-A court booking app for sports clubs, built in my free time with FastAPI, PostgreSQL and React.
+- **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself.
+- **Court booking app:** for sports clubs, built in my free time with FastAPI, PostgreSQL and React.
 
 ## Contact
 
