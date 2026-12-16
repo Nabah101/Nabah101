@@ -4,7 +4,6 @@
   <img src="assets/desktop-light.svg" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: PHP, Python, FastAPI, PostgreSQL. Frontend: TypeScript, React, Astro, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, Cloudflare.">
 </picture>
 
-<p><a href="#what-i-do">What I do</a> · <a href="#how-i-work">How I work</a> · <a href="#tech-stack">Tech stack</a> · <a href="#projects">Projects</a> · <a href="#contact">Contact</a></p>
 
 ## What I do
 
