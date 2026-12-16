@@ -1,6 +1,5 @@
 <picture>
-  <source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="assets/mobile-dark.svg">
-  <source media="(max-width: 767px)" srcset="assets/mobile-light.svg">
+  <source media="(max-width: 767px)" srcset="assets/mobile.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/desktop-dark.svg">
   <img src="assets/desktop-light.svg" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: PHP, Python, FastAPI, PostgreSQL. Frontend: TypeScript, React, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, CI/CD.">
 </picture>
