@@ -28,7 +28,7 @@ I like spec-driven development: I write down what to build first, use coding age
 ## Projects
 
 - **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself. Its homepage scores 99–100 in every Lighthouse category.
-- **Court booking app:** for sports clubs, built in my free time with FastAPI, PostgreSQL and React.
+- **[Courteasy](https://demo.courteasy.de):** court booking app for tennis clubs, built in my free time with FastAPI, PostgreSQL and React. The demo runs entirely in your browser, so nothing you try is saved.
 
 ## Activity
 
