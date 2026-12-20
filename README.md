@@ -28,7 +28,7 @@ I like spec-driven development: I write down what to build first, use coding age
 ## Projects
 
 - **[BRYA Beauty](https://www.brya.ca):** website for a lash and brow studio in Canada. I moved it from Google Sites to Astro on Cloudflare Pages, with redirects for the old URLs, structured data and a CMS the owner uses to edit texts and images herself. Its homepage scores 99–100 in every Lighthouse category.
-- **[Courteasy Core](https://github.com/Nabah101/courteasy-core)** is the public, single-club edition of Courteasy, a tennis court booking app I built in my free time with FastAPI, PostgreSQL and React. You can [try the demo](https://demo.courteasy.de) or [see how I prevent double bookings](https://github.com/Nabah101/courteasy-core/blob/main/docs/concurrency.md) when two players reserve the same court at once.
+- **[Courteasy Core](https://github.com/Nabah101/courteasy-core) is the source-available, single-club edition of Courteasy, a tennis court booking app I built in my free time with FastAPI, PostgreSQL and React. [Try the demo](https://demo.courteasy.de), or read [how it prevents double bookings](https://github.com/Nabah101/courteasy-core/blob/main/docs/concurrency.md) when two players reserve the same court at once, including a deadlock I found and fixed through parallel tests.
 
 ## Activity
 
