@@ -37,7 +37,3 @@ I like spec-driven development: I write down what to build first, use coding age
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Nabah101/Nabah101/output/activity-dark.svg">
   <img src="https://raw.githubusercontent.com/Nabah101/Nabah101/output/activity-light.svg" width="100%" alt="Skyline illustration of my GitHub contributions over the last 12 months: one plot per week, trees for weeks without contributions, small houses for one to four, high-rises for five or more. Every lit window is one contribution.">
 </picture>
-
-## Contact
-
-Email: [navid@nbahrami.de](mailto:navid@nbahrami.de)
