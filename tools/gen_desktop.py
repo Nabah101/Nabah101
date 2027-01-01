@@ -210,8 +210,14 @@ def terminal(x, y, w, t, f, form):
             line += 1
             p.append(f'<text class="mono {rv(step["out"])}" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" fill="{t["text"]}" xml:space="preserve">{esc(o)}</text>')
         line += 1
-    p.append(f'<text class="mono {rv(TL["end"])}" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
-             f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan><tspan fill="{t["acc2"]}"> <tspan class="cur">█</tspan></tspan></text>')
+    # Keep the cursor independent of text decoding and font glyph coverage.
+    baseline = by + line * lh
+    cell = fs * .6
+    cursor_x = bx + (len(PROMPT[form]) + 1) * cell
+    p.append(f'<text class="mono {rv(TL["end"])}" x="{bx}" y="{baseline:.1f}" font-size="{fs}" '
+             f'fill="{t["acc"]}" font-weight="600">{prompt}</text>'
+             f'<rect class="cur" x="{cursor_x:.1f}" y="{baseline-fs*.8:.1f}" '
+             f'width="{cell:.1f}" height="{fs}" fill="{t["acc2"]}"/>')
     p.append("</g>")
     return "".join(p), h
 
