@@ -1,9 +1,10 @@
 <picture>
-  <source media="(max-width: 767px)" srcset="assets/mobile.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/desktop-dark.svg">
-  <img src="assets/desktop-light.svg" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: Python, PHP, FastAPI, PostgreSQL. Frontend: TypeScript, React, Astro, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, Cloudflare.">
+  <source media="(max-width: 767px)" srcset="assets/mobile.svg?v=3">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/desktop-dark.svg?v=3">
+  <img src="assets/desktop-light.svg?v=3" width="100%" alt="Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. It then runs cat workflow.txt and prints: spec first, agents build, tests decide. A file manager shows three folders: E-commerce, Custom software and Server security. A window titled Stack lists Backend: PHP, Python, FastAPI, PostgreSQL. Frontend: TypeScript, React, Astro, HTML, CSS. Shops and CMS: Shopware 6, WordPress. Automation: Docker, GitHub Actions, Cloudflare. Learning now window with TryHackMe (in progress), PortSwigger and Burp Suite, and a dock with PhpStorm, Terminal, Firefox, GitHub, Docker, Claude and OpenAI.">
 </picture>
 
+[PortSwigger Academy](https://portswigger.net/web-security) · [Burp Suite](https://portswigger.net/burp)
 
 ## What I do
 
@@ -19,7 +20,7 @@ I like spec-driven development: I write down what to build first, use coding age
 
 ## Tech stack
 
-- **Backend:** Python, PHP, FastAPI, PostgreSQL
+- **Backend:** PHP, Python, FastAPI, PostgreSQL
 - **Frontend:** JavaScript, TypeScript, React, Astro, HTML, CSS, Twig
 - **Shops and CMS:** Shopware 6, WordPress
 - **Automation:** Docker, GitHub Actions, CI/CD, Cloudflare Pages

@@ -1,6 +1,11 @@
 """Generate the NavidOS desktop illustration.
 
-Usage: python3 tools/gen_desktop.py assets
+Usage:
+    tmp=$(mktemp -d)
+    npm install --prefix "$tmp" --ignore-scripts simple-icons@14.15.0
+    python3 tools/gen_desktop.py assets "$tmp/node_modules/simple-icons/icons"
+
+This release includes the OpenAI mark. Only the original 24x24 paths are embedded.
 Writes desktop-light.svg, desktop-dark.svg and mobile.svg. mobile.svg holds both
 color schemes and switches internally via prefers-color-scheme, so the README never
 has to combine width and color scheme in one media query (GitHub rewrites those).
@@ -8,6 +13,7 @@ Self-contained SVGs: CSS only, no external fonts, images or scripts.
 """
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 # Palette "Cobalt & Apricot"
@@ -39,8 +45,11 @@ STACK = [("Backend", "PHP, Python, FastAPI, PostgreSQL"),
 ALT = ("Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. "
        "It then runs cat workflow.txt and prints: spec first, agents build, tests decide. "
        "A file manager shows three folders: E-commerce, Custom software and Server security. "
-       "A window titled Stack lists " + ". ".join(f"{k}: {v}" for k, v in STACK) + ".")
-DOCK = ["terminal", "files", "editor", "browser", "mail"]
+       "A window titled Stack lists " + ". ".join(f"{k}: {v}" for k, v in STACK) + ". "
+       "Learning now window with TryHackMe (in progress), PortSwigger and Burp Suite, "
+       "and a dock with PhpStorm, Terminal, Firefox, GitHub, Docker, Claude and OpenAI.")
+LEARNING = ["TryHackMe", "PortSwigger", "Burp Suite"]
+DOCK = ["PhpStorm", "Terminal", "Firefox", "GitHub", "Docker", "Claude", "OpenAI"]
 
 # Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
 # Start, per-character step, pause before output, pause before next prompt (seconds).
@@ -105,9 +114,9 @@ STYLE = build_style()
 # Per-form metrics. pad = inner padding used by every window.
 FORMS = {
     "desktop": dict(W=1000, bar=42, title=18, pad=24, mono=20, mono_lh=34, sans=18, sans_lh=32,
-                    path=18, row=56, icon=36, mb=34, mfs=18, dock=48, dock_gap=14, dock_pad=12, radius=22),
+                    path=18, row=56, icon=36, mb=34, mfs=18, dock=48, dock_gap=8, dock_pad=12, radius=22),
     "mobile": dict(W=600, bar=56, title=26, pad=26, mono=26, mono_lh=40, sans=26, sans_lh=36,
-                   path=24, row=74, icon=46, mb=56, mfs=26, dock=72, dock_gap=18, dock_pad=12, radius=28),
+                   path=24, row=74, icon=46, mb=56, mfs=26, dock=66, dock_gap=11, dock_pad=12, radius=28),
 }
 
 
@@ -115,34 +124,31 @@ def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-# ---------------- icons (own, generic) ----------------
+# ---------------- icons ----------------
 def ic_folder(x, y, s, t):
     return (f'<rect x="{x:.1f}" y="{y+s*.08:.1f}" width="{s*.46:.1f}" height="{s*.3:.1f}" rx="{s*.07:.1f}" fill="{t["acc"]}" fill-opacity=".55"/>'
             f'<rect x="{x:.1f}" y="{y+s*.2:.1f}" width="{s:.1f}" height="{s*.68:.1f}" rx="{s*.1:.1f}" fill="{t["acc"]}"/>')
 
 
-def glyph(kind, cx, cy, s, t):
-    w = max(2.2, s * .07)
-    g = f'fill="none" stroke="{t["acc"]}" stroke-width="{w:.1f}" stroke-linecap="round" stroke-linejoin="round"'
-    h = s / 2
-    if kind == "terminal":
-        return (f'<rect x="{cx-h*.8:.1f}" y="{cy-h*.62:.1f}" width="{h*1.6:.1f}" height="{h*1.24:.1f}" rx="{s*.1:.1f}" {g}/>'
-                f'<polyline points="{cx-h*.45:.1f},{cy-h*.2:.1f} {cx-h*.15:.1f},{cy+h*.05:.1f} {cx-h*.45:.1f},{cy+h*.3:.1f}" {g}/>'
-                f'<line x1="{cx:.1f}" y1="{cy+h*.3:.1f}" x2="{cx+h*.4:.1f}" y2="{cy+h*.3:.1f}" {g}/>')
-    if kind == "files":
-        return ic_folder(cx - h * .8, cy - h * .7, s * .8, t)
-    if kind == "editor":
-        return (f'<polyline points="{cx-h*.25:.1f},{cy-h*.45:.1f} {cx-h*.7:.1f},{cy:.1f} {cx-h*.25:.1f},{cy+h*.45:.1f}" {g}/>'
-                f'<polyline points="{cx+h*.25:.1f},{cy-h*.45:.1f} {cx+h*.7:.1f},{cy:.1f} {cx+h*.25:.1f},{cy+h*.45:.1f}" {g}/>'
-                f'<line x1="{cx+h*.1:.1f}" y1="{cy-h*.55:.1f}" x2="{cx-h*.1:.1f}" y2="{cy+h*.55:.1f}" {g}/>')
-    if kind == "browser":
-        return (f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{h*.68:.1f}" {g}/>'
-                f'<ellipse cx="{cx:.1f}" cy="{cy:.1f}" rx="{h*.3:.1f}" ry="{h*.68:.1f}" {g}/>'
-                f'<line x1="{cx-h*.68:.1f}" y1="{cy:.1f}" x2="{cx+h*.68:.1f}" y2="{cy:.1f}" {g}/>')
-    if kind == "mail":
-        return (f'<rect x="{cx-h*.75:.1f}" y="{cy-h*.5:.1f}" width="{h*1.5:.1f}" height="{h:.1f}" rx="{s*.06:.1f}" {g}/>'
-                f'<polyline points="{cx-h*.7:.1f},{cy-h*.42:.1f} {cx:.1f},{cy+h*.12:.1f} {cx+h*.7:.1f},{cy-h*.42:.1f}" {g}/>')
-    return ""
+def load_icons(directory):
+    paths = {}
+    for name in LEARNING + DOCK:
+        if name == "Terminal":
+            continue
+        slug = name.lower().replace(" ", "")
+        root = ET.parse(directory / f"{slug}.svg").getroot()
+        paths[name] = root.find("{http://www.w3.org/2000/svg}path").attrib["d"]
+    return paths
+
+
+def glyph(name, cx, cy, size, t, icons):
+    transform = f'translate({cx-size/2:.1f} {cy-size/2:.1f}) scale({size/24:.6f})'
+    if name == "Terminal":
+        return (f'<g transform="{transform}" fill="none" stroke="{t["acc"]}" stroke-width="1.8" '
+                'stroke-linecap="round" stroke-linejoin="round">'
+                '<rect x="1" y="3" width="22" height="18" rx="3"/>'
+                '<path d="M5.5 9l4 3.5-4 3.5M12.5 16h5.5"/></g>')
+    return f'<path transform="{transform}" fill="{t["acc"]}" d="{icons[name]}"/>'
 
 
 def logo(x, y, s, t):
@@ -232,6 +238,36 @@ def stack(x, y, w, t, f, two_line):
     return "".join(p), h
 
 
+def learning(x, y, w, t, f, icons, mobile):
+    unit = 1.5 if mobile else 1
+    small = 24 if mobile else 14
+    h = f["bar"] + 204 * unit
+    p = [frame(x, y, w, h, "Learning now", t, f, "sh1")]
+    top = y + f["bar"]
+    for i, name in enumerate(LEARNING):
+        active = name == "TryHackMe"
+        cx = x + w * (i + .5) / len(LEARNING)
+        cy = top + 68 * unit
+        size = (96 if active else 68) * unit
+        color = t["acc"] if active else t["line"]
+        fill = f'fill="{color}" fill-opacity=".09"' if active else f'fill="{t["chrome"]}"'
+        p.append(f'<rect x="{cx-size/2:.1f}" y="{cy-size/2:.1f}" width="{size}" height="{size}" '
+                 f'rx="{size*.24:.1f}" {fill} stroke="{color}" stroke-width="{unit}"/>')
+        p.append(glyph(name, cx, cy, (76 if active else 42) * unit, t, icons))
+        p.append(f'<text x="{cx:.1f}" y="{top+139*unit}" text-anchor="middle" font-size="{16*unit}" '
+                 f'font-weight="{600 if active else 500}" fill="{t["text"]}">{name}</text>')
+        if active:
+            p.append(f'<rect x="{cx-48*unit:.1f}" y="{top+150*unit}" width="{96*unit}" height="{26*unit}" '
+                     f'rx="{13*unit}" fill="{t["acc2"]}" fill-opacity=".11"/>'
+                     f'<text x="{cx:.1f}" y="{top+168*unit}" font-size="{small}" '
+                     f'font-weight="600" text-anchor="middle" fill="{t["acc2"]}">in progress</text>')
+        elif name == "PortSwigger":
+            for j, line in enumerate(["Web Security", "Academy"]):
+                p.append(f'<text x="{cx:.1f}" y="{top+(163+j*19)*unit}" text-anchor="middle" '
+                         f'font-size="{small}" fill="{t["muted"]}">{line}</text>')
+    return "".join(p), h
+
+
 # ---------------- desktop chrome ----------------
 def defs(t, W, H, radius):
     return ("<defs>"
@@ -265,37 +301,40 @@ def menubar(W, f, t):
             + items + search)
 
 
-def dock(cx, y, t, f):
+def dock_width(f):
+    return len(DOCK) * f["dock"] + (len(DOCK) - 1) * f["dock_gap"] + 2 * f["dock_pad"]
+
+
+def dock(cx, y, t, f, icons):
     s, gap, pad = f["dock"], f["dock_gap"], f["dock_pad"]
-    w = len(DOCK) * s + (len(DOCK) - 1) * gap + 2 * pad
+    w = dock_width(f)
     x0 = cx - w / 2
-    p = [f'<g filter="url(#sh1)"><rect x="{x0:.1f}" y="{y:.1f}" width="{w}" height="{s+2*pad}" rx="{(s+2*pad)*.34:.1f}" fill="{t["win"]}" fill-opacity="{t["glass"]}"/></g>']
+    p = [f'<g filter="url(#sh1)"><rect x="{x0:.1f}" y="{y:.1f}" width="{w}" height="{s+2*pad}" rx="{(s+2*pad)*.24:.1f}" fill="{t["win"]}" fill-opacity="{t["glass"]}"/></g>']
     for i, k in enumerate(DOCK):
         ix = x0 + pad + i * (s + gap)
         p.append(f'<rect x="{ix:.1f}" y="{y+pad:.1f}" width="{s}" height="{s}" rx="{s*.26:.1f}" fill="{t["win"]}" stroke="{t["line"]}"/>')
-        p.append(glyph(k, ix + s / 2, y + pad + s / 2, s * .62, t))
+        p.append(glyph(k, ix + s / 2, y + pad + s / 2, s * .62, t, icons))
     return "".join(p), s + 2 * pad
 
 
 # ---------------- compositions ----------------
-def compose(form, t):
+def compose(form, t, icons):
     f = FORMS[form]
     W = f["W"]
     if form == "desktop":
-        # back to front: Files, Stack, Terminal. The terminal only covers the empty
-        # right edge of Files (folder names end well before x=300).
-        fx, fy, fw = 36, 150, 330
-        tx, ty, tw = 300, 96, 600
-        sx, sw = 420, 500
-        th = h_terminal(f, SESSION[form])
-        sy = ty + th + 26
-        win_f, _ = files(fx, fy, fw, t, f)
-        win_s, sh = stack(sx, sy, sw, t, f, False)
-        win_t, _ = terminal(tx, ty, tw, t, f, form)
-        dock_y = sy + sh + 28
-        _, dh = dock(W / 2, dock_y, t, f)
-        H = dock_y + dh + 24
-        body = win_f + win_s + win_t + dock(W / 2, dock_y, t, f)[0]
+        m, gap = 24, 24
+        ty, tw = f["mb"] + m, 576
+        win_t, th = terminal(m, ty, tw, t, f, form)
+        lx = m + tw + gap
+        win_l, lh = learning(lx, ty, W - m - lx, t, f, icons, False)
+        fy, fw = ty + max(th, lh) + gap, dock_width(f)
+        win_f, fh = files(m, fy, fw, t, f)
+        sx = m + fw + gap
+        win_s, _ = stack(sx, fy + fh - h_stack(f, False), W - m - sx, t, f, False)
+        dock_y = fy + fh + gap
+        win_d, dh = dock(m + fw / 2, dock_y, t, f, icons)
+        H = dock_y + dh + gap
+        body = win_f + win_s + win_l + win_t + win_d
     else:
         m, gap = 24, 26
         w = W - 2 * m
@@ -305,10 +344,12 @@ def compose(form, t):
         win_f, fh = files(m, y, w, t, f)
         y += fh + gap
         win_s, sh = stack(m, y, w, t, f, True)
-        y += sh + gap + 6
-        win_d, dh = dock(W / 2, y, t, f)
+        y += sh + gap
+        win_l, lh = learning(m, y, w, t, f, icons, True)
+        y += lh + gap
+        win_d, dh = dock(W / 2, y, t, f, icons)
         H = y + dh + 26
-        body = win_t + win_f + win_s + win_d
+        body = win_t + win_f + win_s + win_l + win_d
     inner = f'{defs(t, W, H, f["radius"])}<g clip-path="url(#round)">{wallpaper(W, H, t)}{menubar(W, f, t)}{body}</g>'
     return W, H, inner
 
@@ -328,19 +369,22 @@ def svg(W, H, content):
             f'<title>{title}</title><style>{STYLE}</style>{content}</svg>\n')
 
 
-def main(out):
+def main(out, icon_dir):
+    icons = load_icons(Path(icon_dir))
     d = Path(out)
     d.mkdir(parents=True, exist_ok=True)
     for theme, t in THEMES.items():
-        W, H, inner = compose("desktop", t)
+        W, H, inner = compose("desktop", t, icons)
         (d / f"desktop-{theme}.svg").write_text(svg(W, H, inner))
     # mobile: one file, light by default, dark via prefers-color-scheme inside the SVG
     groups = []
     for theme, t in THEMES.items():
-        W, H, inner = compose("mobile", t)
+        W, H, inner = compose("mobile", t, icons)
         groups.append(f'<g class="th-{theme}">{suffix_ids(inner, theme[0])}</g>')
     (d / "mobile.svg").write_text(svg(W, H, "".join(groups)))
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(sys.argv[1], sys.argv[2])
