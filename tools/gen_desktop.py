@@ -30,11 +30,14 @@ MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monosp
 
 # Terminal session per form: prompt and (command, output lines). Mobile wraps long lines.
 PROMPT = {"desktop": "navid@navidos ~ $", "mobile": "navid ~ $"}
+PROJECTS = ("ls ~/projects", ["brya-beauty/  courteasy/"])
 SESSION = {
     "desktop": [("whoami", ["Navid Bahrami, full-stack developer, Germany"]),
-                ("cat workflow.txt", ["spec first, agents build, tests decide"])],
+                ("cat workflow.txt", ["spec first, agents build, tests decide"]),
+                PROJECTS],
     "mobile": [("whoami", ["Navid Bahrami, full-stack", "developer, Germany"]),
-               ("cat workflow.txt", ["spec first, agents build,", "tests decide"])],
+               ("cat workflow.txt", ["spec first, agents build,", "tests decide"]),
+               PROJECTS],
 }
 FOLDERS = ["E-commerce", "Custom software", "Server security"]
 STACK = [("Backend", "PHP, Python, FastAPI, PostgreSQL"),
@@ -44,6 +47,7 @@ STACK = [("Backend", "PHP, Python, FastAPI, PostgreSQL"),
 # Alt text for the README and title/aria-label inside the SVGs: one source of truth.
 ALT = ("Illustration of a desktop called NavidOS. A terminal runs whoami and prints: Navid Bahrami, full-stack developer, Germany. "
        "It then runs cat workflow.txt and prints: spec first, agents build, tests decide. "
+       "Finally, ls ~/projects lists brya-beauty/ and courteasy/. "
        "A file manager shows three folders: E-commerce, Custom software and Server security. "
        "A window titled Stack lists " + ". ".join(f"{k}: {v}" for k, v in STACK) + ". "
        "Learning now window with TryHackMe, PortSwigger and Burp Suite, "
@@ -52,7 +56,7 @@ LEARNING = ["TryHackMe", "PortSwigger", "Burp Suite"]
 DOCK = ["PhpStorm", "PyCharm", "Terminal", "Firefox", "GitHub", "Docker", "Claude", "OpenAI"]
 RUNNING = {"PyCharm", "Terminal", "Firefox", "Docker"}
 
-# Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
+# Terminal loop: type the commands, hold the finished text, fade out, pause, restart.
 # Start, per-character step, pause before output, pause before next prompt (seconds).
 T0, STEP, T_OUT_GAP, T_NEXT_GAP = 0.5, 0.08, 0.55, 0.45
 HOLD, FADE, PAUSE, BLINK = 5.0, 0.6, 0.8, 1.2  # BLINK = full on/off period of the cursor
@@ -243,12 +247,13 @@ def stack(x, y, w, t, f, two_line, height=None):
     return "".join(p), h
 
 
-def learning(x, y, w, t, f, icons, mobile):
+def learning(x, y, w, t, f, icons, mobile, min_height=0):
     unit = 1.5 if mobile else 1
     small = 24 if mobile else 14
-    h = f["bar"] + 204 * unit
+    content_h = f["bar"] + 204 * unit
+    h = max(content_h, min_height)
     p = [frame(x, y, w, h, "Learning now", t, f, "sh1")]
-    top = y + f["bar"]
+    top = y + f["bar"] + (h - content_h) / 2
     for i, name in enumerate(LEARNING):
         active = name == "TryHackMe"
         cx = x + w * (i + .5) / len(LEARNING)
@@ -338,7 +343,7 @@ def compose(form, t, icons):
         ty, tw = f["mb"] + m, 576
         win_t, th = terminal(m, ty, tw, t, f, form)
         lx = m + tw + gap
-        win_l, lh = learning(lx, ty, W - m - lx, t, f, icons, False)
+        win_l, lh = learning(lx, ty, W - m - lx, t, f, icons, False, min_height=th)
         fy, fw = ty + max(th, lh) + gap, 408
         win_f, fh = files(m, fy, fw, t, f)
         sx = m + fw + gap
