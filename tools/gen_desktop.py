@@ -212,7 +212,7 @@ def terminal(x, y, w, t, f, form):
         line += 1
     p.append(f'<text class="mono {rv(TL["end"])}" x="{bx}" y="{by+line*lh:.1f}" font-size="{fs}" xml:space="preserve">'
              f'<tspan fill="{t["acc"]}" font-weight="600">{prompt}</tspan>'
-             f'<tspan class="cur" fill="{t["acc2"]}"> a^-^</tspan></text>')
+             f'<tspan class="cur" fill="{t["acc2"]}"> ^-^</tspan></text>')
     p.append("</g>")
     return "".join(p), h
 
