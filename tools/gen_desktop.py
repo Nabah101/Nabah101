@@ -46,10 +46,10 @@ ALT = ("Illustration of a desktop called NavidOS. A terminal runs whoami and pri
        "It then runs cat workflow.txt and prints: spec first, agents build, tests decide. "
        "A file manager shows three folders: E-commerce, Custom software and Server security. "
        "A window titled Stack lists " + ". ".join(f"{k}: {v}" for k, v in STACK) + ". "
-       "Learning now window with TryHackMe (in progress), PortSwigger and Burp Suite, "
-       "and a dock with PhpStorm, Terminal, Firefox, GitHub, Docker, Claude and OpenAI.")
+       "Learning now window with TryHackMe, PortSwigger and Burp Suite, "
+       "and a dock with PhpStorm, PyCharm, Terminal, Firefox, GitHub, Docker, Claude and OpenAI.")
 LEARNING = ["TryHackMe", "PortSwigger", "Burp Suite"]
-DOCK = ["PhpStorm", "Terminal", "Firefox", "GitHub", "Docker", "Claude", "OpenAI"]
+DOCK = ["PhpStorm", "PyCharm", "Terminal", "Firefox", "GitHub", "Docker", "Claude", "OpenAI"]
 
 # Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
 # Start, per-character step, pause before output, pause before next prompt (seconds).
@@ -116,7 +116,7 @@ FORMS = {
     "desktop": dict(W=1000, bar=42, title=18, pad=24, mono=20, mono_lh=34, sans=18, sans_lh=32,
                     path=18, row=56, icon=36, mb=34, mfs=18, dock=48, dock_gap=8, dock_pad=12, radius=22),
     "mobile": dict(W=600, bar=56, title=26, pad=26, mono=26, mono_lh=40, sans=26, sans_lh=36,
-                   path=24, row=74, icon=46, mb=56, mfs=26, dock=66, dock_gap=11, dock_pad=12, radius=28),
+                   path=24, row=74, icon=46, mb=56, mfs=26, dock=59, dock_gap=8, dock_pad=12, radius=28),
 }
 
 
@@ -256,12 +256,7 @@ def learning(x, y, w, t, f, icons, mobile):
         p.append(glyph(name, cx, cy, (76 if active else 42) * unit, t, icons))
         p.append(f'<text x="{cx:.1f}" y="{top+139*unit}" text-anchor="middle" font-size="{16*unit}" '
                  f'font-weight="{600 if active else 500}" fill="{t["text"]}">{name}</text>')
-        if active:
-            p.append(f'<rect x="{cx-48*unit:.1f}" y="{top+150*unit}" width="{96*unit}" height="{26*unit}" '
-                     f'rx="{13*unit}" fill="{t["acc2"]}" fill-opacity=".11"/>'
-                     f'<text x="{cx:.1f}" y="{top+168*unit}" font-size="{small}" '
-                     f'font-weight="600" text-anchor="middle" fill="{t["acc2"]}">in progress</text>')
-        elif name == "PortSwigger":
+        if name == "PortSwigger":
             for j, line in enumerate(["Web Security", "Academy"]):
                 p.append(f'<text x="{cx:.1f}" y="{top+(163+j*19)*unit}" text-anchor="middle" '
                          f'font-size="{small}" fill="{t["muted"]}">{line}</text>')
@@ -327,12 +322,12 @@ def compose(form, t, icons):
         win_t, th = terminal(m, ty, tw, t, f, form)
         lx = m + tw + gap
         win_l, lh = learning(lx, ty, W - m - lx, t, f, icons, False)
-        fy, fw = ty + max(th, lh) + gap, dock_width(f)
+        fy, fw = ty + max(th, lh) + gap, 408
         win_f, fh = files(m, fy, fw, t, f)
         sx = m + fw + gap
         win_s, _ = stack(sx, fy + fh - h_stack(f, False), W - m - sx, t, f, False)
         dock_y = fy + fh + gap
-        win_d, dh = dock(m + fw / 2, dock_y, t, f, icons)
+        win_d, dh = dock(W / 2, dock_y, t, f, icons)
         H = dock_y + dh + gap
         body = win_f + win_s + win_l + win_t + win_d
     else:
