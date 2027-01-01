@@ -50,7 +50,7 @@ ALT = ("Illustration of a desktop called NavidOS. A terminal runs whoami and pri
        "and a dock with PhpStorm, PyCharm, Terminal, Firefox, GitHub, Docker, Claude and OpenAI.")
 LEARNING = ["TryHackMe", "PortSwigger", "Burp Suite"]
 DOCK = ["PhpStorm", "PyCharm", "Terminal", "Firefox", "GitHub", "Docker", "Claude", "OpenAI"]
-RUNNING = {"PhpStorm", "PyCharm", "Terminal"}
+RUNNING = {"PyCharm", "Terminal", "Firefox", "Docker"}
 
 # Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
 # Start, per-character step, pause before output, pause before next prompt (seconds).
