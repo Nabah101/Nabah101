@@ -19,7 +19,7 @@ I like spec-driven development: I write down what to build first, use coding age
 
 ## Tech stack
 
-- **Backend:** PHP, Python, FastAPI, PostgreSQL
+- **Backend:** Python, PHP, FastAPI, PostgreSQL
 - **Frontend:** JavaScript, TypeScript, React, Astro, HTML, CSS, Twig
 - **Shops and CMS:** Shopware 6, WordPress
 - **Automation:** Docker, GitHub Actions, CI/CD, Cloudflare Pages
