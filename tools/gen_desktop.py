@@ -50,10 +50,11 @@ ALT = ("Illustration of a desktop called NavidOS. A terminal runs whoami and pri
        "and a dock with PhpStorm, PyCharm, Terminal, Firefox, GitHub, Docker, Claude and OpenAI.")
 LEARNING = ["TryHackMe", "PortSwigger", "Burp Suite"]
 DOCK = ["PhpStorm", "PyCharm", "Terminal", "Firefox", "GitHub", "Docker", "Claude", "OpenAI"]
+RUNNING = {"PhpStorm", "PyCharm", "Terminal"}
 
 # Terminal loop: type both commands, hold the finished text, fade out, pause, restart.
 # Start, per-character step, pause before output, pause before next prompt (seconds).
-T0, STEP, T_OUT_GAP, T_NEXT_GAP = 0.5, 0.08, 0.35, 0.45
+T0, STEP, T_OUT_GAP, T_NEXT_GAP = 0.5, 0.08, 0.55, 0.45
 HOLD, FADE, PAUSE, BLINK = 5.0, 0.6, 0.8, 1.2  # BLINK = full on/off period of the cursor
 
 
@@ -113,10 +114,12 @@ STYLE = build_style()
 
 # Per-form metrics. pad = inner padding used by every window.
 FORMS = {
-    "desktop": dict(W=1000, bar=42, title=18, pad=24, mono=20, mono_lh=34, sans=18, sans_lh=32,
-                    path=18, row=56, icon=36, mb=34, mfs=18, dock=48, dock_gap=8, dock_pad=12, radius=22),
+    "desktop": dict(W=1000, bar=42, title=18, pad=24, mono=20, mono_lh=34, sans=18, sans_lh=48,
+                    path=18, row=56, icon=36, mb=34, mfs=18, menu_x=152, menu_step=76,
+                    dock=48, dock_gap=8, dock_pad=12, radius=22),
     "mobile": dict(W=600, bar=56, title=26, pad=26, mono=26, mono_lh=40, sans=26, sans_lh=36,
-                   path=24, row=74, icon=46, mb=56, mfs=26, dock=59, dock_gap=8, dock_pad=12, radius=28),
+                   path=24, row=74, icon=46, mb=56, mfs=26, menu_x=196, menu_step=82,
+                   dock=59, dock_gap=8, dock_pad=12, radius=28),
 }
 
 
@@ -224,10 +227,12 @@ def files(x, y, w, t, f):
     return "".join(p), h
 
 
-def stack(x, y, w, t, f, two_line):
-    h = h_stack(f, two_line)
+def stack(x, y, w, t, f, two_line, height=None):
+    content_h = h_stack(f, two_line)
+    h = height if height is not None else content_h
     fs, lh = f["sans"], f["sans_lh"]
     bx, by = x + f["pad"], y + f["bar"] + f["pad"] + fs * .75
+    by += (h - content_h) / 2
     p = [frame(x, y, w, h, "Stack", t, f, "sh1")]
     for i, (label, val) in enumerate(STACK):
         if two_line:
@@ -248,12 +253,12 @@ def learning(x, y, w, t, f, icons, mobile):
         active = name == "TryHackMe"
         cx = x + w * (i + .5) / len(LEARNING)
         cy = top + 68 * unit
-        size = (96 if active else 68) * unit
+        size = (96 if active else 80) * unit
         color = t["acc"] if active else t["line"]
         fill = f'fill="{color}" fill-opacity=".09"' if active else f'fill="{t["chrome"]}"'
         p.append(f'<rect x="{cx-size/2:.1f}" y="{cy-size/2:.1f}" width="{size}" height="{size}" '
                  f'rx="{size*.24:.1f}" {fill} stroke="{color}" stroke-width="{unit}"/>')
-        p.append(glyph(name, cx, cy, (76 if active else 42) * unit, t, icons))
+        p.append(glyph(name, cx, cy, (76 if active else 52) * unit, t, icons))
         p.append(f'<text x="{cx:.1f}" y="{top+139*unit}" text-anchor="middle" font-size="{16*unit}" '
                  f'font-weight="{600 if active else 500}" fill="{t["text"]}">{name}</text>')
         if name == "PortSwigger":
@@ -283,17 +288,27 @@ def wallpaper(W, H, t):
             f'<path d="M0 {H*.78:.0f} C {W*.35:.0f} {H*.62:.0f}, {W*.62:.0f} {H*1.0:.0f}, {W} {H*.77:.0f}" fill="none" stroke="{t["win"]}" stroke-opacity=".3" stroke-width="2"/>')
 
 
+def status_icons(W, h, fs, t):
+    # Search, Wi-Fi and battery, scaled together with the menu text.
+    scale = fs / 18
+    return (f'<g transform="translate({W-h*.35-92*scale:.1f} {h/2}) scale({scale:.5f})" '
+            f'fill="none" stroke="{t["muted"]}" stroke-width="1.8" stroke-linecap="round">'
+            '<circle cx="7" cy="-1.5" r="6.3"/><path d="M11.5 3l4.5 4.5"/>'
+            '<path d="M34 -3.5q9 -8 18 0M37 -0.2q6 -5.3 12 0M40 3q3 -2.6 6 0"/>'
+            f'<circle cx="43" cy="6" r="1.5" fill="{t["muted"]}" stroke="none"/>'
+            '<rect x="67" y="-6" width="21" height="12" rx="3" stroke-width="1.5"/>'
+            f'<rect x="69.5" y="-3.5" width="13" height="7" rx="1" fill="{t["muted"]}" stroke="none"/>'
+            '<path d="M91 -1.5v3"/></g>')
+
+
 def menubar(W, f, t):
     h, fs = f["mb"], f["mfs"]
-    items = "".join(f'<text x="{h*.55+fs*7.4+i*fs*4.2:.1f}" y="{h/2+fs*.35:.1f}" font-size="{fs}" fill="{t["muted"]}">{m}</text>'
+    items = "".join(f'<text x="{f["menu_x"]+i*f["menu_step"]}" y="{h/2+fs*.35:.1f}" font-size="{fs}" fill="{t["muted"]}">{m}</text>'
                     for i, m in enumerate(["Files", "View", "Help"]))
-    r = W - h * .6
-    search = (f'<circle cx="{r-3:.1f}" cy="{h/2-2:.1f}" r="{fs*.36:.1f}" fill="none" stroke="{t["muted"]}" stroke-width="1.8"/>'
-              f'<line x1="{r+fs*.22:.1f}" y1="{h/2+fs*.2:.1f}" x2="{r+fs*.45:.1f}" y2="{h/2+fs*.43:.1f}" stroke="{t["muted"]}" stroke-width="1.8" stroke-linecap="round"/>')
     return (f'<rect width="{W}" height="{h}" fill="{t["win"]}" fill-opacity="{t["glass"]}"/>'
             + logo(h * .35, h * .22, h * .56, t)
             + f'<text x="{h*.55+fs*1.4:.1f}" y="{h/2+fs*.35:.1f}" font-size="{fs}" font-weight="700" fill="{t["text"]}">NavidOS</text>'
-            + items + search)
+            + items + status_icons(W, h, fs, t))
 
 
 def dock_width(f):
@@ -309,6 +324,8 @@ def dock(cx, y, t, f, icons):
         ix = x0 + pad + i * (s + gap)
         p.append(f'<rect x="{ix:.1f}" y="{y+pad:.1f}" width="{s}" height="{s}" rx="{s*.26:.1f}" fill="{t["win"]}" stroke="{t["line"]}"/>')
         p.append(glyph(k, ix + s / 2, y + pad + s / 2, s * .62, t, icons))
+        if k in RUNNING:
+            p.append(f'<circle cx="{ix+s/2:.1f}" cy="{y+s+1.5*pad:.1f}" r="{s*.05:.1f}" fill="{t["acc"]}"/>')
     return "".join(p), s + 2 * pad
 
 
@@ -325,7 +342,7 @@ def compose(form, t, icons):
         fy, fw = ty + max(th, lh) + gap, 408
         win_f, fh = files(m, fy, fw, t, f)
         sx = m + fw + gap
-        win_s, _ = stack(sx, fy + fh - h_stack(f, False), W - m - sx, t, f, False)
+        win_s, _ = stack(sx, fy, W - m - sx, t, f, False, height=fh)
         dock_y = fy + fh + gap
         win_d, dh = dock(W / 2, dock_y, t, f, icons)
         H = dock_y + dh + gap
